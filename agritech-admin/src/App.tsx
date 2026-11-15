@@ -6,6 +6,7 @@ import {
   BarChartOutlined,
   DashboardOutlined,
   FileSearchOutlined,
+  LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   SearchOutlined,
@@ -14,6 +15,7 @@ import {
   TeamOutlined,
   HistoryOutlined,
   UserOutlined,
+  ReadOutlined,
 } from "@ant-design/icons";
 
 import FarmMark from "./components/FarmLogo";
@@ -26,8 +28,15 @@ import StatisticsPage from "./pages/UserStatisticsPage";
 import AuditLogs from "./components/AuditLogs";
 import { FlagOutlined } from "@ant-design/icons";
 import DashboardMetrics from "./components/DashboardMetrics";
+import KnowledgePage from "./pages/KnowledgePage";
 
 const sections = [
+  {
+    key: "knowledge",
+    title: "Tài liệu AI",
+    description: "Bổ sung tài liệu để trợ lý AI tra cứu và trả lời người dùng.",
+    icon: <ReadOutlined />,
+  },
   {
     key: "users",
     title: "Người dùng",
@@ -197,12 +206,19 @@ export default function App({
             </span>
           </div>
 
-          <Button
-  onClick={() => void onLogout()}
-  loading={loggingOut}
->
-  Đăng xuất
-</Button>
+          <div className="topbar-right">
+            <span className="connection-state" title="Hệ thống đang kết nối">
+              <span />
+              Hệ thống hoạt động
+            </span>
+            <Button
+              icon={<LogoutOutlined />}
+              onClick={() => void onLogout()}
+              loading={loggingOut}
+            >
+              Đăng xuất
+            </Button>
+          </div>
         </header>
 
         <main className="main-content">
@@ -233,13 +249,22 @@ export default function App({
                     Một nơi để quản lý người dùng, sản phẩm và hoạt động
                     kinh doanh của AgriTech.
                   </p>
-                  <Button
-                    className="welcome-button"
-                    icon={<ArrowRightOutlined />}
-                    onClick={() => setPage("products")}
-                  >
-                    Quản lý sản phẩm
-                  </Button>
+                  <div className="welcome-actions">
+                    <Button
+                      className="welcome-button"
+                      icon={<ArrowRightOutlined />}
+                      onClick={() => setPage("products")}
+                    >
+                      Quản lý sản phẩm
+                    </Button>
+                    <Button
+                      className="welcome-secondary-button"
+                      icon={<ShoppingCartOutlined />}
+                      onClick={() => setPage("orders")}
+                    >
+                      Xem đơn hàng
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="banner-art" aria-hidden="true">
@@ -300,6 +325,8 @@ export default function App({
 />
               </div>
                         </>
+          ) : page === "knowledge" ? (
+            <KnowledgePage />
           ) : page === "users" ? (
             <UsersPage />
           ) : page === "products" ? (

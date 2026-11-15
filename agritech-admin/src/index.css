@@ -806,3 +806,179 @@ a:focus-visible {
   padding-inline: 0;
   gap: 0;
 }
+
+
+/* === Visual Polish & Elevation === */
+:root {
+  font-family: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+  background: #f4f7f4;
+  color: #1f2d21;
+  --shadow-sm: 0 1px 3px rgba(18, 48, 22, 0.04), 0 4px 12px rgba(18, 48, 22, 0.03);
+  --shadow-md: 0 8px 24px rgba(18, 48, 22, 0.07);
+}
+
+.sidebar {
+  box-shadow: 4px 0 24px rgba(18, 48, 22, 0.035);
+}
+
+.sidebar .ant-menu-item-selected {
+  box-shadow: inset 3px 0 0 var(--green);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.connection-state {
+  padding: 6px 12px;
+  background: #eff7ed;
+  border: 1px solid #d7e9d4;
+  border-radius: 999px;
+  color: #215c2a;
+  font-weight: 500;
+}
+
+.connection-state > span {
+  background: #27a844;
+  box-shadow: 0 0 0 3px rgba(39, 168, 68, 0.18);
+}
+
+.welcome-banner {
+  background: linear-gradient(135deg, #134d22 0%, #1b6e2a 52%, #2f8940 100%);
+  box-shadow: 0 16px 36px rgba(21, 82, 34, 0.18);
+}
+
+.welcome-banner::before {
+  content: "";
+  position: absolute;
+  inset: -40% auto auto -10%;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(161, 214, 156, 0.22) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.welcome-button.ant-btn {
+  height: 42px;
+  padding-inline: 18px;
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.welcome-button.ant-btn:hover {
+  transform: translateY(-1px);
+  background: #f5fbf4 !important;
+  color: #14532d !important;
+}
+
+.welcome-secondary-button.ant-btn {
+  height: 42px;
+  padding-inline: 18px;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(6px);
+}
+
+.welcome-secondary-button.ant-btn:hover {
+  background: rgba(255, 255, 255, 0.24) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  color: #fff !important;
+}
+
+.farm-emblem {
+  box-shadow: 0 14px 32px rgba(10, 42, 16, 0.18);
+}
+
+.metrics-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.metric-card,
+.panel {
+  box-shadow: var(--shadow-sm);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: #cde0cb;
+}
+
+.metric-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.6px;
+}
+
+.module-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.module-link {
+  padding: 13px 14px;
+  border: 1px solid #eef3ed;
+  border-radius: 14px;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.module-link:last-child {
+  border-bottom: 1px solid #eef3ed;
+}
+
+.module-link:hover {
+  background: #f6faf5;
+  border-color: #cfe3cd;
+  transform: translateY(-1px);
+}
+
+.module-arrow {
+  transition: transform 150ms ease, color 150ms ease;
+}
+
+.module-link:hover .module-arrow {
+  transform: translateX(3px);
+}
+
+.main-content .ant-card {
+  box-shadow: var(--shadow-sm);
+}
+
+.main-content .ant-table-wrapper .ant-table {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.main-content .ant-table-thead > tr > th {
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+}
+
+@media (max-width: 600px) {
+  .connection-state {
+    display: none;
+  }
+}

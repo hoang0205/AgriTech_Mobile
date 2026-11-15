@@ -204,6 +204,12 @@ fun SellerOrdersScreen(
             ) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
+        } else if (isLoading) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+                color = Color(0xFF1B5E20),
+                trackColor = Color(0xFFEAF5EC)
+            )
         }
     }
 }
@@ -520,8 +526,14 @@ fun SellerOrderCard(
                     Spacer(Modifier.height(6.dp))
                 }
                 SummaryRow("Chi phí giao", order.actualShippingCost?.let { formatter.format(it) + " đ" } ?: "Chưa ghi")
-                OutlinedButton(onClick = onDeliveryClick, modifier = Modifier.fillMaxWidth()) {
-                    Text("Giao hàng & chi phí")
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = onDeliveryClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF1B5E20))
+                ) {
+                    Text("Giao hàng & chi phí", fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -530,8 +542,17 @@ fun SellerOrderCard(
                 if (order.ghnStatus != null) Text(ghnStatusLabel(order.ghnStatus),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 order.ghnOrderCode?.let { Text("${if (order.ghnStatus == "simulation") "Mã thử nghiệm cũ" else "GHN"} · $it", style = MaterialTheme.typography.bodySmall) }
-                OutlinedButton(onClick = onGhnClick, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (order.ghnStatus == "simulation") "Chi tiết mô phỏng" else "Vận đơn GHN cũ")
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = onGhnClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF1B5E20))
+                ) {
+                    Text(
+                        if (order.ghnStatus == "simulation") "Chi tiết mô phỏng" else "Vận đơn GHN cũ",
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
 

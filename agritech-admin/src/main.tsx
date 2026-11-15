@@ -15,39 +15,51 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         token: {
           colorPrimary: "#1B6E2A",
           colorSuccess: "#1B6E2A",
-          colorText: "#333333",
-          colorTextSecondary: "#788477",
-          colorBgLayout: "#F6F8F6",
-          colorBorder: "#E5EBE4",
+          colorText: "#1F2D21",
+          colorTextSecondary: "#647266",
+          colorBgLayout: "#F4F7F4",
+          colorBorder: "#E3EAE2",
+          colorBorderSecondary: "#EDF2EC",
           borderRadius: 12,
+          borderRadiusLG: 16,
           controlHeight: 40,
-          fontFamily: '"Segoe UI", Arial, sans-serif',
+          fontFamily: '"Be Vietnam Pro", "Segoe UI", Arial, sans-serif',
         },
         components: {
           Button: {
-            primaryShadow: "none",
+            primaryShadow: "0 4px 12px rgba(27, 110, 42, 0.22)",
+            fontWeight: 500,
+          },
+          Card: {
+            borderRadiusLG: 16,
+          },
+          Table: {
+            headerBg: "#F3F7F2",
+            headerColor: "#2C422E",
+            rowHoverBg: "#F7FAF6",
+            borderColor: "#EBF0EA",
           },
           Menu: {
             itemBg: "transparent",
-            itemSelectedBg: "#EAF4E7",
+            itemSelectedBg: "#E8F4E6",
             itemSelectedColor: "#1B6E2A",
-            itemHoverBg: "#F1F3F1",
+            itemHoverBg: "#F2F6F1",
             itemBorderRadius: 12,
-            itemHeight: 48,
-            iconSize: 19,
+            itemHeight: 46,
+            iconSize: 18,
           },
         },
       }}
     >
       <AuthGate>
-  {({ session, onLogout, loggingOut }) => (
-    <App
-      userName={session.fullName}
-      onLogout={onLogout}
-      loggingOut={loggingOut}
-    />
-  )}
-</AuthGate>
+        {({ session, onLogout, loggingOut }) => (
+          <App
+            userName={session.fullName}
+            onLogout={onLogout}
+            loggingOut={loggingOut}
+          />
+        )}
+      </AuthGate>
     </ConfigProvider>
   </React.StrictMode>,
 );

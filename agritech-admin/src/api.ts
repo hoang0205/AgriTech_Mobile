@@ -52,35 +52,47 @@ export const api = axios.create({
   timeout: 15000,
 });
 
-api.interceptors.request.use((config) => {
-  const session = readSession();
-
-  if (session && !config.url?.startsWith("/auth/")) {
-    config.headers.Authorization = `Bearer ${session.accessToken}`;
-  }
-
-  return config;
+export const aiApi = axios.create({
+  baseURL: import.meta.env.VITE_AI_BASE_URL || "/ai-api",
+  timeout: 120000,
 });
 
-api.interceptors.response.use(
-  (response) => response,
-  (error: unknown) => {
-    if (
-      axios.isAxiosError(error) &&
-      error.response?.status === 401 &&
-      !error.config?.url?.startsWith("/auth/")
-    ) {
-      clearSession();
-      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+for (const client of [api, aiApi]) {
+  client.interceptors.request.use((config) => {
+    const session = readSession();
+
+    if (session && !config.url?.startsWith("/auth/")) {
+      config.headers.Authorization = `Bearer ${session.accessToken}`;
     }
 
-    return Promise.reject(error);
-  },
-);
+    return config;
+  });
+
+  client.interceptors.response.use(
+    (response) => response,
+    (error: unknown) => {
+      if (
+        axios.isAxiosError(error) &&
+        error.response?.status === 401 &&
+        !error.config?.url?.startsWith("/auth/")
+      ) {
+        clearSession();
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+      }
+
+      return Promise.reject(error);
+    },
+  );
+}
 
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
+      if (error.config?.baseURL === aiApi.defaults.baseURL) {
+        return error.code === "ECONNABORTED"
+          ? "Dịch vụ AI xử lý quá lâu. Hãy tải lại danh sách để kiểm tra tài liệu đã được nạp trước khi thử lại."
+          : "Không kết nối được dịch vụ AI. Vui lòng kiểm tra dịch vụ và thử lại.";
+      }
       return "Không kết nối được backend. Kiểm tra server cổng 2507.";
     }
 
