@@ -355,7 +355,7 @@ fun SellProductScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SellProductContent(
     uiState: SellProductUiState,
@@ -377,6 +377,7 @@ fun SellProductContent(
     onCharacteristicsChange: (String) -> Unit = {}
 ) {
     val busy = uiState.isLoading || uiState.isGeneratingDescription || uiState.isPredictingPrice
+    val isKeyboardVisible = WindowInsets.isImeVisible
     val valid = uiState.images.isNotEmpty() && uiState.invalidImages.isEmpty() &&
         uiState.productName.isNotBlank() && uiState.category.isNotBlank() &&
         parseProductPrice(uiState.price) != null &&
@@ -396,33 +397,39 @@ fun SellProductContent(
             )
         },
         bottomBar = {
-            Surface(color = Color.White, shadowElevation = 12.dp) {
-                Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp)) {
-                    Button(
-                        onClick = onPublishClick, enabled = valid && !busy,
-                        modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ProductFormGreen)
-                    ) {
-                        if (uiState.isLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (uiState.isLoading) "Đang đăng…" else "Đăng sản phẩm", fontWeight = FontWeight.Bold)
+            if (!isKeyboardVisible) {
+                Surface(color = Color.White, shadowElevation = 12.dp) {
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
+                        Button(
+                            onClick = onPublishClick, enabled = valid && !busy,
+                            modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = ProductFormGreen)
+                        ) {
+                            if (uiState.isLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            else Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (uiState.isLoading) "Đang đăng…" else "Đăng sản phẩm", fontWeight = FontWeight.Bold)
+                        }
+                        Text(
+                            when {
+                                uiState.isGeneratingDescription -> "AI đang soạn mô tả…"
+                                uiState.isPredictingPrice -> "AI đang tìm giá tham khảo…"
+                                else -> "Kiểm tra thông tin trước khi đăng bán."
+                            },
+                            style = MaterialTheme.typography.labelSmall, color = Color(0xFF747E76),
+                            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)
+                        )
                     }
-                    Text(
-                        when {
-                            uiState.isGeneratingDescription -> "AI đang soạn mô tả…"
-                            uiState.isPredictingPrice -> "AI đang tìm giá tham khảo…"
-                            else -> "Kiểm tra thông tin trước khi đăng bán."
-                        },
-                        style = MaterialTheme.typography.labelSmall, color = Color(0xFF747E76),
-                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)
-                    )
                 }
             }
         }
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier
+                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding())
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             ProductFormHeader("ĐĂNG BÁN SẢN PHẨM", uiState.productName.ifBlank { "Thêm sản phẩm mới" },
@@ -558,7 +565,7 @@ fun SellProductContent(
                 ProductFormField("Mô tả", uiState.description, onDescriptionChange, enabled = !busy,
                     multiline = true, hint = "${uiState.description.length}/10.000 ký tự")
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(110.dp).navigationBarsPadding())
         }
     }
 }

@@ -2,3 +2,8 @@
 /Mobile/.kotlin/
 /Mobile/hs_err_pid*.log
 /Mobile/replay_pid*.log
+
+# IDE files
+.idea/
+Mobile/.idea/
+*.iml

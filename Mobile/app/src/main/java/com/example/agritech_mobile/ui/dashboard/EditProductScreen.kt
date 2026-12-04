@@ -77,7 +77,7 @@ fun EditProductScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditProductContent(
     state: ProductEditUiState,
@@ -92,6 +92,7 @@ fun EditProductContent(
 ) {
     val green = ProductFormGreen
     val scrollState = rememberScrollState()
+    val isKeyboardVisible = WindowInsets.isImeVisible
     LaunchedEffect(state.error) {
         if (state.error != null) scrollState.animateScrollTo(0)
     }
@@ -109,9 +110,9 @@ fun EditProductContent(
             )
         },
         bottomBar = {
-            if (state.original != null) {
+            if (state.original != null && !isKeyboardVisible) {
                 Surface(color = Color.White, shadowElevation = 12.dp) {
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp)) {
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
                         Button(
                             onClick = onSave,
                             enabled = state.hasChanges && !state.isBusy && !state.stockConflict && !state.saved,
@@ -156,7 +157,11 @@ fun EditProductContent(
             }
         } else {
             Column(
-                Modifier.fillMaxSize().padding(padding).verticalScroll(scrollState).padding(16.dp),
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = padding.calculateTopPadding())
+                    .verticalScroll(scrollState)
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 ProductFormHeader("SẢN PHẨM CỦA TÔI", state.name.ifBlank { "Thông tin sản phẩm" },
@@ -277,7 +282,7 @@ fun EditProductContent(
                     ProductEditField("description", "Mô tả", state.description, state, onChange,
                         multiline = true, hint = "${state.description.length}/10.000 ký tự")
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(110.dp).navigationBarsPadding())
             }
         }
     }
