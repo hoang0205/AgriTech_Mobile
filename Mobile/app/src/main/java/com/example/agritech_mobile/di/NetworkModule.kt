@@ -1,6 +1,7 @@
 package com.example.agritech_mobile.di
 
 import android.content.Context
+import android.os.Build
 import coil.ImageLoader
 import com.example.agritech_mobile.data.remote.AiApiService
 import com.example.agritech_mobile.data.remote.AuthApiService
@@ -30,11 +31,24 @@ import javax.inject.Named
 object NetworkModule {
 
 //    private const val BASE_URL = "https://agritech-wtqr.onrender.com/"
+    private fun isEmulator(): Boolean =
+        Build.FINGERPRINT.startsWith("generic") ||
+                Build.FINGERPRINT.startsWith("unknown") ||
+                Build.MODEL.contains("google_sdk") ||
+                Build.MODEL.contains("Emulator") ||
+                Build.MODEL.contains("Android SDK built for x86") ||
+                Build.PRODUCT.contains("sdk_gphone") ||
+                Build.HARDWARE.contains("goldfish") ||
+                Build.HARDWARE.contains("ranchu")
 
-    private const val SERVER_IP = "192.168.1.183"
+    private val SERVER_IP: String
+        get() = if (isEmulator()) "10.0.2.2" else "192.168.1.43"
 
-    private const val BASE_URL = "http://$SERVER_IP:2507/"
-    private const val BASE_AI_URL = "http://$SERVER_IP:8000/"
+    private val BASE_URL: String
+        get() = "http://$SERVER_IP:2507/"
+    private val BASE_AI_URL: String
+        get() = "http://$SERVER_IP:8000/"
+
     @Provides
     @Singleton
     fun provideOkHttpClient(

@@ -29,6 +29,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +41,7 @@ import com.example.agritech_mobile.R
 import com.example.agritech_mobile.ui.cart.CartScreen
 import com.example.agritech_mobile.ui.dashboard.HomeScreen
 import com.example.agritech_mobile.ui.order.SellerOrdersScreen
+import com.example.agritech_mobile.ui.theme.AgritechTheme
 import com.example.agritech_mobile.ui.user.ProfileScreen
 import com.example.agritech_mobile.ui.BottomNavItem
 import com.example.agritech_mobile.ui.GooeyBottomNavigation
@@ -89,11 +91,87 @@ fun MainScreen(
         }
     }
 
-    if (pickupRequirement.showReminder) {
+    var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(targetTab) {
+        targetTab?.let { tabIndex ->
+            selectedIndex = tabIndex
+            onTabHandled()
+        }
+    }
+
+    val currentTab = when (selectedIndex) {
+        0 -> "HOME"
+        1 -> "ORDERS"
+        2 -> "CART"
+        3 -> "ACCOUNT"
+        else -> "HOME"
+    }
+
+    MainScreenScaffold(
+        selectedIndex = selectedIndex,
+        onSelectTab = { index -> selectedIndex = index },
+        onCreateProductClick = {
+            userViewModel.checkPickupRequirement(
+                onAllowed = onNavigateToCreateProduct
+            )
+        },
+        isCreateEnabled = !pickupRequirement.isChecking,
+        showPickupReminder = pickupRequirement.showReminder,
+        onDismissPickupReminder = {
+            userViewModel.dismissPickupReminder()
+        },
+        onConfirmPickupReminder = {
+            userViewModel.dismissPickupReminder()
+            onNavigateToPickupLocation()
+        }
+    ) {
+        when (currentTab) {
+            "HOME" -> HomeScreen(
+                onNavigateToDetail = onNavigateToDetail,
+                onNavigateToChat = onNavigateToChat,
+                onNavigateToDeliveryAddress = onNavigateToDeliveryAddress,
+                addressViewModel = userViewModel,
+                onNavigateToNotifications = onNavigateToNotifications,
+            )
+
+            "ORDERS" -> SellerOrdersScreen(onOrderClick = onNavigateToOrderDetail)
+
+            "CART" -> CartScreen(
+                onNavigateToCheckout = onNavigateToCheckout
+            )
+
+            "ACCOUNT" -> ProfileScreen(
+                onNavigateToAddress = onNavigateToAddress,
+                onNavigateToOrders = { status ->
+                    onNavigateToBuyerOrders(status)
+                },
+                onLogoutClick = onLogoutSuccess,
+                onNavigateToStatistics = onNavigateToStatistics,
+                onNavigateToBargains = onNavigateToBargains,
+                onNavigateToReports = onNavigateToReports,
+                onNavigateToAdminReports = onNavigateToAdminReports,
+                onNavigateToMyProducts = onNavigateToMyProducts,
+                onNavigateToPickupLocation = onNavigateToPickupLocation,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun MainScreenScaffold(
+    selectedIndex: Int,
+    onSelectTab: (Int) -> Unit,
+    onCreateProductClick: () -> Unit,
+    isCreateEnabled: Boolean = true,
+    showPickupReminder: Boolean = false,
+    onDismissPickupReminder: () -> Unit = {},
+    onConfirmPickupReminder: () -> Unit = {},
+    content: @Composable () -> Unit
+) {
+    if (showPickupReminder) {
         AlertDialog(
-            onDismissRequest = {
-                userViewModel.dismissPickupReminder()
-            },
+            onDismissRequest = onDismissPickupReminder,
             title = {
                 Text("Cập nhật địa điểm lấy hàng")
             },
@@ -105,33 +183,16 @@ fun MainScreen(
                 )
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        userViewModel.dismissPickupReminder()
-                        onNavigateToPickupLocation()
-                    }
-                ) {
+                TextButton(onClick = onConfirmPickupReminder) {
                     Text("Cập nhật ngay")
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        userViewModel.dismissPickupReminder()
-                    }
-                ) {
+                TextButton(onClick = onDismissPickupReminder) {
                     Text("Để sau")
                 }
             }
         )
-    }
-    var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
-
-    LaunchedEffect(targetTab) {
-        targetTab?.let { tabIndex ->
-            selectedIndex = tabIndex
-            onTabHandled()
-        }
     }
 
     val bottomBarHeight = 130.dp
@@ -156,14 +217,6 @@ fun MainScreen(
         BottomNavItem(stringResource(R.string.nav_account), Icons.Outlined.AccountCircle)
     )
 
-    val currentTab = when (selectedIndex) {
-        0 -> "HOME"
-        1 -> "ORDERS"
-        2 -> "CART"
-        3 -> "ACCOUNT"
-        else -> "HOME"
-    }
-
     Scaffold(
         modifier = Modifier.nestedScroll(nestedScrollConnection),
         bottomBar = {
@@ -183,7 +236,7 @@ fun MainScreen(
                     activeIconColor = MaterialTheme.colorScheme.primary,
                     inactiveIconColor = Color.Gray.copy(alpha = 0.6f),
                     modifier = Modifier.weight(1f),
-                    onItemSelected = { index -> selectedIndex = index }
+                    onItemSelected = onSelectTab
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -202,12 +255,8 @@ fun MainScreen(
                             color = Color.LightGray.copy(alpha = 0.4f),
                             shape = CircleShape
                         )
-                        .clickable(
-                            enabled = !pickupRequirement.isChecking
-                        ) {
-                            userViewModel.checkPickupRequirement(
-                                onAllowed = onNavigateToCreateProduct
-                            )
+                        .clickable(enabled = isCreateEnabled) {
+                            onCreateProductClick()
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -229,33 +278,28 @@ fun MainScreen(
                     bottom = 0.dp
                 )
         ) {
-            when (currentTab) {
-                "HOME" -> HomeScreen(
-                    onNavigateToDetail = onNavigateToDetail,
-                    onNavigateToChat = onNavigateToChat,
-                    onNavigateToDeliveryAddress = onNavigateToDeliveryAddress,
-                    addressViewModel = userViewModel,
-                    onNavigateToNotifications = onNavigateToNotifications,
-                )
+            content()
+        }
+    }
+}
 
-                "ORDERS" -> SellerOrdersScreen(onOrderClick = onNavigateToOrderDetail)
-
-                "CART" -> CartScreen(
-                    onNavigateToCheckout = onNavigateToCheckout
-                )
-
-                "ACCOUNT" -> ProfileScreen(
-                    onNavigateToAddress = onNavigateToAddress,
-                    onNavigateToOrders = { status ->
-                        onNavigateToBuyerOrders(status)
-                    },
-                    onLogoutClick = onLogoutSuccess,
-                    onNavigateToStatistics = onNavigateToStatistics,
-                    onNavigateToBargains = onNavigateToBargains,
-                onNavigateToReports = onNavigateToReports,
-                    onNavigateToAdminReports = onNavigateToAdminReports,
-                    onNavigateToMyProducts = onNavigateToMyProducts,
-                    onNavigateToPickupLocation = onNavigateToPickupLocation,
+@Preview(name = "Màn hình chính", showBackground = true, showSystemUi = true)
+@Composable
+private fun MainScreenPreview() {
+    AgritechTheme {
+        var selectedIndex by remember { mutableIntStateOf(0) }
+        MainScreenScaffold(
+            selectedIndex = selectedIndex,
+            onSelectTab = { selectedIndex = it },
+            onCreateProductClick = {}
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Nội dung tab ${selectedIndex + 1}",
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
         }

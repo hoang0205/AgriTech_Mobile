@@ -193,11 +193,42 @@ private fun OfferCard(o: Offer, busy: Boolean, onAction: (String) -> Unit, onChe
 fun BargainScreen(onBack: () -> Unit, onAddresses: () -> Unit, onOrders: () -> Unit,
     viewModel: BargainViewModel = hiltViewModel()) {
     val s by viewModel.state.collectAsStateWithLifecycle()
-    var buying by rememberSaveable { mutableStateOf(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
+    BargainScreenContent(
+        s = s,
+        onBack = onBack,
+        onRefresh = viewModel::load,
+        onAct = viewModel::act,
+        onOpen = viewModel::open,
+        onOrders = onOrders,
+        onCloseSheet = viewModel::close,
+        onSelectAddress = viewModel::select,
+        onAddresses = {
+            viewModel.close()
+            onAddresses()
+        },
+        onCheckout = viewModel::checkout
+    )
+}
+
+@Composable
+internal fun BargainScreenContent(
+    s: BargainState,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onAct: (Offer, String) -> Unit,
+    onOpen: (Offer) -> Unit,
+    onOrders: () -> Unit,
+    onCloseSheet: () -> Unit,
+    onSelectAddress: (com.example.agritech_mobile.data.remote.dto.ShippingDetails) -> Unit,
+    onAddresses: () -> Unit,
+    onCheckout: () -> Unit,
+    initialBuying: Boolean = true
+) {
+    var buying by rememberSaveable { mutableStateOf(initialBuying) }
     Scaffold(containerColor = PageBackground, topBar = {
         BargainTopBar("Trả giá", onBack) {
-            IconButton(onClick = viewModel::load, enabled = !s.busy) { Icon(Icons.Default.Refresh, "Làm mới", tint = Green) }
+            IconButton(onClick = onRefresh, enabled = !s.busy) { Icon(Icons.Default.Refresh, "Làm mới", tint = Green) }
         }
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -230,14 +261,12 @@ fun BargainScreen(onBack: () -> Unit, onAddresses: () -> Unit, onOrders: () -> U
                     }
                 }
                 items(s.offers.filter { it.isBuyer == buying }, key = { it.id }) { o ->
-                    OfferCard(o, s.busy, { viewModel.act(o, it) }, { viewModel.open(o) }, onOrders)
+                    OfferCard(o, s.busy, { onAct(o, it) }, { onOpen(o) }, onOrders)
                 }
             }
         }
     }
-    s.selected?.let { CheckoutSheet(s, viewModel::close, viewModel::select, {
-        viewModel.close(); onAddresses()
-    }, viewModel::checkout) }
+    s.selected?.let { CheckoutSheet(s, onCloseSheet, onSelectAddress, onAddresses, onCheckout) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -319,21 +348,39 @@ private fun ProductSummary(product: ProductResponse) {
 fun CreateBargainScreen(productId: String, onBack: () -> Unit, onCreated: () -> Unit,
     viewModel: BargainViewModel = hiltViewModel()) {
     val s by viewModel.state.collectAsStateWithLifecycle()
-    var quantity by rememberSaveable { mutableStateOf("") }
-    var price by rememberSaveable { mutableStateOf("") }
-    var message by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(productId) { viewModel.product(productId) }
+    CreateBargainContent(
+        s = s,
+        onBack = onBack,
+        onSubmit = { quantity, price, message ->
+            viewModel.create(NewOffer(productId, quantity, price, message), onCreated)
+        }
+    )
+}
+
+@Composable
+internal fun CreateBargainContent(
+    s: BargainState,
+    onBack: () -> Unit,
+    onSubmit: (Double, Long, String) -> Unit,
+    initialQuantity: String = "",
+    initialPrice: String = "",
+    initialMessage: String = ""
+) {
+    var quantity by rememberSaveable { mutableStateOf(initialQuantity) }
+    var price by rememberSaveable { mutableStateOf(initialPrice) }
+    var message by rememberSaveable { mutableStateOf(initialMessage) }
     val q = quantity.replace(',', '.').toDoubleOrNull()
     val p = price.toLongOrNull()
     val product = s.product
     val quantityError = quantity.isNotBlank() && (q == null || !q.isFinite() || q <= 0 || (product != null && q > product.quantity))
     val priceError = price.isNotBlank() && (p == null || p <= 0 || (product != null && p >= product.price))
     val valid = product != null && q != null && q.isFinite() && q > 0 && p != null && p > 0 && !quantityError && !priceError
-    LaunchedEffect(productId) { viewModel.product(productId) }
     Scaffold(containerColor = PageBackground, modifier = Modifier.imePadding(), topBar = { BargainTopBar("Gửi đề nghị trả giá", onBack) },
         bottomBar = { Surface(color = Color.White, shadowElevation = 8.dp) {
             Column(Modifier.navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (valid) PriceRow("Tiền hàng đề nghị", money(q!! * p!!), true)
-                PrimaryAction("Gửi đề nghị", { viewModel.create(NewOffer(productId, q!!, p!!, message), onCreated) },
+                PrimaryAction("Gửi đề nghị", { onSubmit(q!!, p!!, message) },
                     Modifier.fillMaxWidth(), enabled = valid, busy = s.busy, icon = Icons.Default.Handshake)
             }
         } }) { padding ->
@@ -363,6 +410,64 @@ fun CreateBargainScreen(productId: String, onBack: () -> Unit, onCreated: () -> 
             Notice("Người bán có 24 giờ để phản hồi. Sau khi được đồng ý, bạn có 24 giờ để đặt đơn COD. Hàng chưa được giữ khi chấp nhận giá.", Icons.Default.Schedule)
             s.error?.let { Notice(it, error = true) }
         }
+    }
+}
+
+@Preview(name = "Trả giá • Đã gửi", showBackground = true, showSystemUi = true)
+@Composable
+private fun BargainScreenPreview() {
+    AgritechTheme {
+        BargainScreenContent(
+            s = BargainState(
+                offers = listOf(
+                    Offer(12, "p1", "Cà chua hữu cơ Đà Lạt", "kg", 20.0, 25000.0, 30000.0,
+                        "Mình lấy 20 kg, giá này được không?", "Minh Hoàng", "Nông trại xanh", true, "ACCEPTED", "2026-10-25T10:00:00Z", null),
+                    Offer(13, "p2", "Xoài cát Hòa Lộc loại 1", "kg", 10.0, 48000.0, 55000.0,
+                        "Giao giúp mình cuối tuần nhé.", "Minh Hoàng", "Vườn cây Miền Tây", true, "PENDING", "2026-10-26T08:00:00Z", null)
+                )
+            ),
+            onBack = {},
+            onRefresh = {},
+            onAct = { _, _ -> },
+            onOpen = {},
+            onOrders = {},
+            onCloseSheet = {},
+            onSelectAddress = {},
+            onAddresses = {},
+            onCheckout = {}
+        )
+    }
+}
+
+@Preview(name = "Gửi đề nghị trả giá", showBackground = true, showSystemUi = true)
+@Composable
+private fun CreateBargainScreenPreview() {
+    AgritechTheme {
+        CreateBargainContent(
+            s = BargainState(
+                product = ProductResponse(
+                    id = "p1",
+                    name = "Cà chua hữu cơ Đà Lạt",
+                    category = "Rau củ",
+                    price = 30000.0,
+                    quantity = 50.0,
+                    unit = "kg",
+                    description = "Cà chua tươi thu hoạch trong ngày",
+                    imageUrls = emptyList(),
+                    farmerName = "Nông trại xanh",
+                    rating = 4.8,
+                    reviewCount = 32,
+                    farmerId = "seller-1",
+                    farmerAvatar = null,
+                    farmerPhone = "0901234567"
+                )
+            ),
+            onBack = {},
+            onSubmit = { _, _, _ -> },
+            initialQuantity = "20",
+            initialPrice = "25000",
+            initialMessage = "Mình lấy 20 kg, giá này được không?"
+        )
     }
 }
 

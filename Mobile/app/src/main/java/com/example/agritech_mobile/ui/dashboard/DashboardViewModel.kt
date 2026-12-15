@@ -552,7 +552,7 @@ class DashboardViewModel @Inject constructor(
 
     fun getPricePrediction(
         productName: String,
-        onResult: (String?, String) -> Unit
+        onResult: (PriceSuggestionResult) -> Unit
     ) {
         viewModelScope.launch {
             aiRepository.predictPrice(productName)
@@ -565,31 +565,42 @@ class DashboardViewModel @Inject constructor(
                         low <= 0 || high < low
                     ) {
                         onResult(
-                            null,
-                            response.error ?: "Chưa có giá tham khảo phù hợp."
+                            PriceSuggestionResult.Unavailable(
+                                message = response.error ?: "Chưa có giá tham khảo phù hợp.",
+                                isError = false
+                            )
                         )
                         return@onSuccess
                     }
 
-                    val dateNote = response.dataDate
-                        ?.let { "\nNgày dữ liệu: $it." }
-                        .orEmpty()
+                    val isEstimate = response.isEstimate == true ||
+                        response.priceRange?.contains("ước tính", ignoreCase = true) == true
+                    val isHistorical = response.priceSource == "local_reference" ||
+                        response.priceRange?.contains("giá đã lưu", ignoreCase = true) == true
+                    val cleanVariant = response.variant
+                        ?.trim()
+                        ?.takeIf {
+                            it.isNotBlank() && !it.equals(productName.trim(), ignoreCase = true)
+                        }
 
-                    if (low == high) {
-                        onResult(
-                            low.toString(),
-                            "Giá tham khảo: ${response.priceRange}$dateNote"
+                    onResult(
+                        PriceSuggestionResult.Available(
+                            priceLow = low,
+                            priceHigh = high,
+                            variant = cleanVariant,
+                            dataDate = response.dataDate ?: response.retrievedAt,
+                            isEstimate = isEstimate,
+                            isHistoricalReference = isHistorical
                         )
-                    } else {
-                        onResult(
-                            null,
-                            "Khoảng giá tham khảo: ${response.priceRange}." +
-                                    "\nBạn hãy chọn giá bán phù hợp.$dateNote"
-                        )
-                    }
+                    )
                 }
                 .onFailure {
-                    onResult(null, "Lỗi kết nối đến máy chủ AI.")
+                    onResult(
+                        PriceSuggestionResult.Unavailable(
+                            message = "Lỗi kết nối đến máy chủ AI. Vui lòng thử lại sau.",
+                            isError = true
+                        )
+                    )
                 }
         }
     }

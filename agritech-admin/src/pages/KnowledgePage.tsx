@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, Space, Table, Tag, Typography, Upload } from "antd";
+import { Alert, Button, Segmented, Space, Table, Tag, Typography, Upload } from "antd";
 import type { UploadFile, UploadProps } from "antd";
 import { InboxOutlined, ReloadOutlined, UploadOutlined } from "@ant-design/icons";
 import axios from "axios";
@@ -12,6 +12,16 @@ type KnowledgeResponse = {
   files: KnowledgeFile[];
 };
 type UploadResponse = { status: string; message: string; chunks_added: number };
+type ChatProvider = "ollama" | "gemini";
+type ChatProviderStatus = {
+  status: string;
+  provider: ChatProvider;
+  ollama_model: string;
+  gemini_model: string;
+  gemini_configured: boolean;
+  last_fallback_reason: string | null;
+  last_fallback_at: string | null;
+};
 const supported = /\.(txt|md|pdf|docx)$/i;
 
 export default function KnowledgePage() {
@@ -23,8 +33,49 @@ export default function KnowledgePage() {
   const [uploadError, setUploadError] = useState<string>();
   const [success, setSuccess] = useState<string>();
   const [revision, setRevision] = useState(0);
+  const [providerStatus, setProviderStatus] = useState<ChatProviderStatus>();
+  const [providerLoading, setProviderLoading] = useState(true);
+  const [providerSaving, setProviderSaving] = useState(false);
+  const [providerError, setProviderError] = useState<string>();
+  const [providerSuccess, setProviderSuccess] = useState<string>();
+  const [providerRevision, setProviderRevision] = useState(0);
   const uploadRequest = useRef<AbortController | null>(null);
   const uploadInProgress = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    aiApi.get<ChatProviderStatus>("/chat-provider", { signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) setProviderStatus(data); })
+      .catch((error: unknown) => { if (!controller.signal.aborted) setProviderError(getErrorMessage(error)); })
+      .finally(() => { if (!controller.signal.aborted) setProviderLoading(false); });
+    return () => controller.abort();
+  }, [providerRevision]);
+
+  function reloadProvider() {
+    setProviderLoading(true);
+    setProviderError(undefined);
+    setProviderRevision(value => value + 1);
+  }
+
+  async function switchProvider(nextProvider: ChatProvider) {
+    if (providerSaving || providerStatus?.provider === nextProvider) return;
+    setProviderSaving(true);
+    setProviderError(undefined);
+    setProviderSuccess(undefined);
+    try {
+      const { data } = await aiApi.put<ChatProviderStatus>("/chat-provider", { provider: nextProvider });
+      setProviderStatus(data);
+      setProviderSuccess(
+        data.provider === "gemini"
+          ? `Đã chuyển trợ lý AI sang Gemini (${data.gemini_model}). Hệ thống sẽ tự quay về Ollama nếu hết lượt hoặc lỗi mạng.`
+          : `Đã chuyển trợ lý AI về Ollama cục bộ (${data.ollama_model}).`,
+      );
+    } catch (error: unknown) {
+      setProviderError(getErrorMessage(error));
+    } finally {
+      setProviderSaving(false);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,6 +144,53 @@ export default function KnowledgePage() {
 
   return (
     <Space orientation="vertical" size="large" style={{ width: "100%" }}>
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>Mô hình trợ lý AI (AgriBot)</h2>
+          <p>Mặc định dùng Ollama cục bộ. Có thể chuyển sang Gemini để phản hồi nhanh hơn và tự động quay về Ollama nếu hết lượt hoặc lỗi mạng.</p>
+        </div>
+        <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
+          <Space wrap align="center">
+            <Segmented<ChatProvider>
+              value={providerStatus?.provider ?? "ollama"}
+              disabled={providerLoading || providerSaving}
+              onChange={(value) => void switchProvider(value)}
+              options={[
+                {
+                  label: `Ollama cục bộ (Chính${providerStatus ? ` · ${providerStatus.ollama_model}` : ""})`,
+                  value: "ollama",
+                },
+                {
+                  label: `Gemini Cloud (Phụ${providerStatus ? ` · ${providerStatus.gemini_model}` : ""})`,
+                  value: "gemini",
+                  disabled: providerStatus ? !providerStatus.gemini_configured : true,
+                },
+              ]}
+            />
+            {providerStatus && (
+              <Tag color={providerStatus.provider === "gemini" ? "blue" : "green"}>
+                Đang dùng: {providerStatus.provider === "gemini" ? providerStatus.gemini_model : providerStatus.ollama_model}
+              </Tag>
+            )}
+            <Button icon={<ReloadOutlined />} loading={providerLoading} disabled={providerSaving}
+              onClick={reloadProvider}>Kiểm tra trạng thái</Button>
+          </Space>
+          {providerStatus && !providerStatus.gemini_configured && (
+            <Typography.Text type="secondary">
+              Chưa phát hiện GEMINI_API_KEY trên máy chủ AI nên chỉ dùng được Ollama cục bộ.
+            </Typography.Text>
+          )}
+          {providerStatus?.last_fallback_reason && (
+            <Alert
+              type="warning"
+              showIcon
+              title={`Đã tự động chuyển về Ollama (${providerStatus.ollama_model})${providerStatus.last_fallback_at ? ` lúc ${providerStatus.last_fallback_at}` : ""}: ${providerStatus.last_fallback_reason}`}
+            />
+          )}
+          {providerError && <Alert type="error" showIcon title={providerError} />}
+          {providerSuccess && <Alert type="success" showIcon title={providerSuccess} />}
+        </Space>
+      </section>
       <section className="panel">
         <div className="panel-heading">
           <h2>Nạp tài liệu cho trợ lý AI</h2>

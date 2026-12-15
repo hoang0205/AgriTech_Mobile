@@ -5,11 +5,13 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,10 +31,28 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import java.text.NumberFormat
+import java.util.Locale
 import kotlinx.coroutines.Job
 import com.example.agritech_mobile.di.bitmapToUri
 import com.example.agritech_mobile.di.uriToMultipartBodyPart
 import com.example.agritech_mobile.ui.theme.AgritechTheme
+
+sealed interface PriceSuggestionResult {
+    data class Available(
+        val priceLow: Long,
+        val priceHigh: Long,
+        val variant: String? = null,
+        val dataDate: String? = null,
+        val isEstimate: Boolean = false,
+        val isHistoricalReference: Boolean = false,
+    ) : PriceSuggestionResult
+
+    data class Unavailable(
+        val message: String,
+        val isError: Boolean = false
+    ) : PriceSuggestionResult
+}
 
 data class SellProductUiState(
     val images: List<Uri> = emptyList(),
@@ -47,9 +67,13 @@ data class SellProductUiState(
     val isLoading: Boolean = false,
     val isPredictingPrice: Boolean = false,
     val isGeneratingDescription: Boolean = false,
-    val priceSuggestion: String? = null,
+    val priceSuggestion: PriceSuggestionResult? = null,
     val costPrice: String = "",
 )
+
+private fun formatVndInteger(amount: Long): String {
+    return NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN")).format(amount)
+}
 
 private fun parseProductPrice(value: String): Double? {
     return value.trim()
@@ -291,27 +315,26 @@ fun SellProductScreen(
                     priceSuggestion = null
                 )
 
-                viewModel.getPricePrediction(requestedName) { predictedPrice, message ->
+                viewModel.getPricePrediction(requestedName) { result ->
                     uiState = uiState.copy(isPredictingPrice = false)
 
                     if (uiState.productName == requestedName) {
                         val isKg = uiState.unit.trim()
                             .equals("kg", ignoreCase = true)
-
-                        val unitNote = if (isKg) "" else
-                            "\nGiá tham khảo tính theo kg. Bạn cần tự quy đổi theo đơn vị bán."
+                        val autoFillPrice = (result as? PriceSuggestionResult.Available)
+                            ?.takeIf { it.priceLow == it.priceHigh && isKg }
+                            ?.priceLow
+                            ?.toString()
 
                         uiState = uiState.copy(
-                            priceSuggestion = message + unitNote,
-                            price = if (predictedPrice != null && isKg)
-                                predictedPrice
-                            else
-                                uiState.price
+                            priceSuggestion = result,
+                            price = autoFillPrice ?: uiState.price
                         )
                     }
                 }
             }
         },
+        onDismissPriceSuggestion = { uiState = uiState.copy(priceSuggestion = null) },
         onGenerateDescriptionClick = {
             if (uiState.productName.isBlank()) {
                 Toast.makeText(context, "Vui lòng nhập tên sản phẩm trước!", Toast.LENGTH_SHORT).show()
@@ -373,6 +396,7 @@ fun SellProductContent(
     onPublishClick: () -> Unit,
     onPredictPriceClick: () -> Unit,
     onGenerateDescriptionClick: () -> Unit,
+    onDismissPriceSuggestion: () -> Unit = {},
     onCostPriceChange: (String) -> Unit = {},
     onCharacteristicsChange: (String) -> Unit = {}
 ) {
@@ -517,17 +541,38 @@ fun SellProductContent(
                         }
                     }
                 }
-                OutlinedButton(onClick = onPredictPriceClick, enabled = !busy, shape = RoundedCornerShape(12.dp)) {
-                    if (uiState.isPredictingPrice) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp))
+                OutlinedButton(
+                    onClick = onPredictPriceClick,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, ProductFormGreen.copy(alpha = 0.35f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ProductFormGreen)
+                ) {
+                    if (uiState.isPredictingPrice) {
+                        CircularProgressIndicator(
+                            Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = ProductFormGreen
+                        )
+                    } else {
+                        Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp))
+                    }
                     Spacer(Modifier.width(8.dp))
-                    Text(if (uiState.isPredictingPrice) "Đang tìm giá…" else "Gợi ý giá bằng AI")
+                    Text(
+                        if (uiState.isPredictingPrice) "Đang tìm giá tham khảo…" else "Gợi ý giá bằng AI",
+                        fontWeight = FontWeight.Medium
+                    )
                 }
                 uiState.priceSuggestion?.let { suggestion ->
-                    Surface(color = Color(0xFFF0F6EE), shape = RoundedCornerShape(12.dp)) {
-                        Text(suggestion, modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            style = MaterialTheme.typography.bodySmall, color = ProductFormGreen)
-                    }
+                    PriceSuggestionCard(
+                        suggestion = suggestion,
+                        unit = uiState.unit,
+                        currentPrice = uiState.price,
+                        enabled = !busy,
+                        onApplyPrice = onPriceChange,
+                        onDismiss = onDismissPriceSuggestion
+                    )
                 }
             }
 
@@ -570,6 +615,247 @@ fun SellProductContent(
     }
 }
 
+@Composable
+private fun PriceSuggestionCard(
+    suggestion: PriceSuggestionResult,
+    unit: String,
+    currentPrice: String,
+    enabled: Boolean,
+    onApplyPrice: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    when (suggestion) {
+        is PriceSuggestionResult.Unavailable -> {
+            val bgColor = if (suggestion.isError) Color(0xFFFDEDED) else Color(0xFFFFF8E7)
+            val borderColor = if (suggestion.isError) Color(0xFFF3C6C6) else Color(0xFFEED7A3)
+            val contentColor = if (suggestion.isError) Color(0xFFB3261E) else Color(0xFF7A4F01)
+            val icon = if (suggestion.isError) Icons.Default.ErrorOutline else Icons.Default.Info
+
+            Surface(
+                color = bgColor,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, borderColor)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, top = 10.dp, end = 6.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.padding(top = 2.dp).size(18.dp)
+                    )
+                    Text(
+                        suggestion.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = contentColor,
+                        modifier = Modifier.weight(1f).padding(top = 1.dp)
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        enabled = enabled,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Đóng gợi ý",
+                            tint = contentColor.copy(alpha = 0.7f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        is PriceSuggestionResult.Available -> {
+            val isKg = unit.trim().equals("kg", ignoreCase = true)
+            val badgeText = when {
+                suggestion.isHistoricalReference -> "Giá đã lưu"
+                suggestion.isEstimate -> "Ước tính AI"
+                else -> "Giá tham khảo AI"
+            }
+            val priceHeadline = if (suggestion.priceLow == suggestion.priceHigh) {
+                "${formatVndInteger(suggestion.priceLow)} đ/kg"
+            } else {
+                "${formatVndInteger(suggestion.priceLow)} – ${formatVndInteger(suggestion.priceHigh)} đ/kg"
+            }
+
+            Surface(
+                color = Color(0xFFF3F9F2),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFFCDE2CA))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, top = 10.dp, end = 10.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(ProductFormGreen.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = ProductFormGreen,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                            Text(
+                                badgeText,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ProductFormGreen
+                            )
+                            suggestion.dataDate?.takeIf { it.isNotBlank() }?.let { date ->
+                                Text(
+                                    "· $date",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF637267)
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = onDismiss,
+                            enabled = enabled,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "Đóng gợi ý",
+                                tint = Color(0xFF637267),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        priceHeadline,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF154927)
+                    )
+
+                    suggestion.variant?.let { variant ->
+                        Text(
+                            "Tham khảo: $variant",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF4B594F)
+                        )
+                    }
+
+                    if (isKg) {
+                        if (suggestion.priceLow == suggestion.priceHigh) {
+                            val singleValue = suggestion.priceLow.toString()
+                            if (currentPrice.trim() == singleValue) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = ProductFormGreen,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        "Đã áp dụng vào ô giá bán.",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = ProductFormGreen
+                                    )
+                                }
+                            } else {
+                                FilterChip(
+                                    selected = false,
+                                    enabled = enabled,
+                                    onClick = { onApplyPrice(singleValue) },
+                                    label = {
+                                        Text("Áp dụng ${formatVndInteger(suggestion.priceLow)} đ")
+                                    }
+                                )
+                            }
+                        } else {
+                            val rawMid = (suggestion.priceLow + suggestion.priceHigh) / 2L
+                            val midPrice = if (rawMid >= 1000L) (rawMid / 1000L) * 1000L else rawMid
+                            val quickChoices = buildList {
+                                add("Thấp" to suggestion.priceLow)
+                                if (midPrice > suggestion.priceLow && midPrice < suggestion.priceHigh) {
+                                    add("Vừa" to midPrice)
+                                }
+                                add("Cao" to suggestion.priceHigh)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    "Chọn nhanh giá bán (đ/kg):",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF5A695E)
+                                )
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    itemsIndexed(quickChoices) { _, (label, amount) ->
+                                        val amountStr = amount.toString()
+                                        FilterChip(
+                                            selected = currentPrice.trim() == amountStr,
+                                            enabled = enabled,
+                                            onClick = { onApplyPrice(amountStr) },
+                                            label = {
+                                                Text("$label · ${formatVndInteger(amount)}")
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Surface(
+                            color = Color(0xFFFFF8E7),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, Color(0xFFEED7A3))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Info,
+                                    contentDescription = null,
+                                    tint = Color(0xFF7A4F01),
+                                    modifier = Modifier.padding(top = 1.dp).size(15.dp)
+                                )
+                                val unitLabel = unit.trim().ifBlank { "đơn vị bán" }
+                                Text(
+                                    "Giá tham khảo tính theo kg. Hãy quy đổi theo $unitLabel của bạn.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF7A4F01)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Preview(showBackground = true, widthDp = 411, heightDp = 1000, locale = "vi")
 @Composable
 fun SellProductScreenPreview() {
@@ -586,7 +872,14 @@ fun SellProductScreenPreview() {
                 quantity = 20,
                 description = "Cà chua thu hoạch trong ngày, bảo quản nơi thoáng mát.",
                 isLoading = false,
-                isPredictingPrice = false
+                isPredictingPrice = false,
+                priceSuggestion = PriceSuggestionResult.Available(
+                    priceLow = 22000,
+                    priceHigh = 32000,
+                    variant = "Cà chua bi / cà chua thường",
+                    dataDate = "2026-12-14",
+                    isEstimate = true
+                )
             ),
             onNameChange = {},
             onPriceChange = {},

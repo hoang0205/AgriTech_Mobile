@@ -25,6 +25,11 @@ data class PricePredictionResponse(
     @SerializedName("price_high") val priceHigh: Long? = null,
     @SerializedName("price_range") val priceRange: String? = null,
     @SerializedName("data_date") val dataDate: String? = null,
+    @SerializedName("retrieved_at") val retrievedAt: String? = null,
+    val variant: String? = null,
+    @SerializedName("is_estimate") val isEstimate: Boolean? = null,
+    @SerializedName("price_source") val priceSource: String? = null,
+    val conditions: String? = null,
     val message: String? = null,
     val error: String? = null
 )

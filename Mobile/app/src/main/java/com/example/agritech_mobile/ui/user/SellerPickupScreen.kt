@@ -5,9 +5,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.agritech_mobile.ui.theme.AgritechTheme
 import java.util.UUID
 
 @Composable
@@ -35,6 +37,67 @@ fun SellerPickupScreen(
         addressViewModel.getProvinces()
     }
 
+    SellerPickupContent(
+        state = state,
+        provinces = provinces.map { it.name },
+        wards = wards.map { it.name },
+        onBackClick = onBackClick,
+        onSaveSuccess = {
+            viewModel.clearSaved()
+            onSaveSuccess()
+        },
+        onPickMapClick = onPickMapClick,
+        onRetryLoad = viewModel::load,
+        onProvinceSelected = { provinceName ->
+            val provinceCode = provinces
+                .find { it.name == provinceName }
+                ?.code
+
+            if (provinceCode != null) {
+                addressViewModel.getWards(provinceCode)
+            }
+        },
+        onSaveAddress = { address, latitude, longitude ->
+            viewModel.changeAddress(address)
+
+            viewModel.applyPickedLocation(
+                selectionId = UUID.randomUUID().toString(),
+                address = address,
+                latitude = latitude,
+                longitude = longitude
+            )
+
+            viewModel.save()
+        },
+        pickedAddress = pickedAddress,
+        pickedProvince = pickedProvince,
+        pickedWard = pickedWard,
+        pickedDetail = pickedDetail,
+        pickedLatitude = pickedLatitude,
+        pickedLongitude = pickedLongitude,
+        pickedSelectionId = pickedSelectionId
+    )
+}
+
+@Composable
+internal fun SellerPickupContent(
+    state: SellerPickupUiState,
+    provinces: List<String>,
+    wards: List<String>,
+    onBackClick: () -> Unit,
+    onSaveSuccess: () -> Unit,
+    onPickMapClick: (String, String) -> Unit,
+    onRetryLoad: () -> Unit,
+    onProvinceSelected: (String) -> Unit,
+    onSaveAddress: (String, Double, Double) -> Unit,
+    pickedAddress: String? = null,
+    pickedProvince: String? = null,
+    pickedWard: String? = null,
+    pickedDetail: String? = null,
+    pickedLatitude: Double? = null,
+    pickedLongitude: Double? = null,
+    pickedSelectionId: String? = null
+) {
     if (state.isLoading) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -60,7 +123,7 @@ fun SellerPickupScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            Button(onClick = viewModel::load) {
+            Button(onClick = onRetryLoad) {
                 Text("Tải lại")
             }
 
@@ -118,13 +181,10 @@ fun SellerPickupScreen(
         onBackClick = {
             if (!state.isSaving) onBackClick()
         },
-        onSaveSuccess = {
-            viewModel.clearSaved()
-            onSaveSuccess()
-        },
+        onSaveSuccess = onSaveSuccess,
         addressState = formState,
-        provinces = provinces.map { it.name },
-        wards = wards.map { it.name },
+        provinces = provinces,
+        wards = wards,
         isPickupLocation = true,
         pickedProvince = if (hasMapResult) {
             pickedProvince
@@ -166,28 +226,53 @@ fun SellerPickupScreen(
                 onPickMapClick(addressQuery, areaQuery)
             }
         },
-        onProvinceSelected = { provinceName ->
-            val provinceCode = provinces
-                .find { it.name == provinceName }
-                ?.code
-
-            if (provinceCode != null) {
-                addressViewModel.getWards(provinceCode)
-            }
-        },
+        onProvinceSelected = onProvinceSelected,
         onAddNewAddress = {
                 _, _, address, _, latitude, longitude ->
-
-            viewModel.changeAddress(address)
-
-            viewModel.applyPickedLocation(
-                selectionId = UUID.randomUUID().toString(),
-                address = address,
-                latitude = requireNotNull(latitude),
-                longitude = requireNotNull(longitude)
-            )
-
-            viewModel.save()
+            onSaveAddress(address, requireNotNull(latitude), requireNotNull(longitude))
         }
     )
+}
+
+@Preview(name = "Địa điểm lấy hàng", showBackground = true, showSystemUi = true)
+@Composable
+private fun SellerPickupScreenPreview() {
+    AgritechTheme {
+        SellerPickupContent(
+            state = SellerPickupUiState(
+                address = "Nông trại xanh, Xã Vân Hòa, Hà Nội",
+                latitude = 21.0891,
+                longitude = 105.4123
+            ),
+            provinces = listOf("Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng"),
+            wards = listOf("Xã Vân Hòa", "Phường Cầu Giấy"),
+            onBackClick = {},
+            onSaveSuccess = {},
+            onPickMapClick = { _, _ -> },
+            onRetryLoad = {},
+            onProvinceSelected = {},
+            onSaveAddress = { _, _, _ -> }
+        )
+    }
+}
+
+@Preview(name = "Địa điểm lấy hàng • Lỗi", showBackground = true, showSystemUi = true)
+@Composable
+private fun SellerPickupScreenErrorPreview() {
+    AgritechTheme {
+        SellerPickupContent(
+            state = SellerPickupUiState(
+                loadFailed = true,
+                error = "Không tải được địa điểm lấy hàng. Vui lòng thử lại."
+            ),
+            provinces = emptyList(),
+            wards = emptyList(),
+            onBackClick = {},
+            onSaveSuccess = {},
+            onPickMapClick = { _, _ -> },
+            onRetryLoad = {},
+            onProvinceSelected = {},
+            onSaveAddress = { _, _, _ -> }
+        )
+    }
 }
