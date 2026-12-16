@@ -69,7 +69,6 @@ fun VnpayPaymentScreen(
                     }
                 },
                 actions = {
-                    // Nút mở bằng trình duyệt ngoài nếu muốn test trực tiếp trên Chrome
                     IconButton(onClick = {
                         val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(currentWebUrl))
                         context.startActivity(browserIntent)
@@ -122,12 +121,10 @@ fun VnpayPaymentScreen(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         WebView(ctx).apply {
-                            // 1. Cho phép Cookies & Session
                             val cookieManager = CookieManager.getInstance()
                             cookieManager.setAcceptCookie(true)
                             cookieManager.setAcceptThirdPartyCookies(this, true)
 
-                            // 2. Cấu hình chống lệch tọa độ cảm ứng
                             isClickable = true
                             isFocusable = true
                             isFocusableInTouchMode = true
@@ -139,7 +136,6 @@ fun VnpayPaymentScreen(
                                 javaScriptCanOpenWindowsAutomatically = true
                                 mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
 
-                                // TẮT ZOOM ĐỂ TRÁNH LỆCH VỊ TRÍ NÚT
                                 useWideViewPort = false
                                 loadWithOverviewMode = false
                                 setSupportZoom(false)
@@ -147,7 +143,6 @@ fun VnpayPaymentScreen(
                                 displayZoomControls = false
                             }
 
-                            // 3. Xử lý hộp thoại confirm khi bấm nút "Hủy / Thoát"
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                     progress = newProgress
@@ -184,7 +179,6 @@ fun VnpayPaymentScreen(
                                 }
                             }
 
-                            // 4. Bắt URL kết quả thanh toán
                             webViewClient = object : WebViewClient() {
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                     currentWebUrl = url ?: paymentUrl
@@ -234,7 +228,6 @@ fun VnpayPaymentScreen(
                 )
             }
 
-            // Thanh tiến trình chạy ở cạnh trên, không bao giờ che cảm ứng
             if (progress in 1..99) {
                 LinearProgressIndicator(
                     progress = { progress / 100f },

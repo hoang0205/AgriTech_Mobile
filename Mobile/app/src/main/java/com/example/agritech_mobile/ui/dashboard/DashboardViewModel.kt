@@ -624,7 +624,7 @@ class DashboardViewModel @Inject constructor(
                     if (response.success && response.label != null) {
                         val validKeywords = listOf(
                             "Fruit", "Vegetable", "Meat", "Seafood", "Other",
-                            "rice", "grain", "coffee", "nut", "seed"  // ← Thêm keywords mới
+                            "rice", "grain", "coffee", "nut", "seed"
                         )
                         val isAgricultural = validKeywords.any { keyword ->
                             response.label.contains(keyword, ignoreCase = true)

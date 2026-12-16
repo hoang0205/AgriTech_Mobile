@@ -13,7 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.agritech_mobile.ui.theme.AgritechTheme
 
 internal val GhnGreen = Color(0xFF1B5E20)
 internal val GhnSoftGreen = Color(0xFFEAF5EC)
@@ -180,6 +182,21 @@ internal fun GhnOutlinedActionButton(
                 Spacer(Modifier.width(8.dp))
             }
             Text(text, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Preview(name = "GHN UI Components", showBackground = true)
+@Composable
+private fun GhnUiComponentsPreview() {
+    AgritechTheme {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            GhnStatusBanner("Đã cập nhật trạng thái mới nhất từ GHN.", isError = false)
+            GhnStatusBanner("Không thể kết nối máy chủ GHN.", isError = true)
+            GhnSectionCard(title = "Thông tin vận chuyển", icon = Icons.Default.CheckCircle) {
+                GhnActionButton("Lấy báo giá GHN", "Đang tải...", loading = false, enabled = true, onClick = {})
+                GhnOutlinedActionButton("Hủy vận đơn", "Đang hủy...", loading = false, enabled = true, onClick = {}, isDestructive = true)
+            }
         }
     }
 }

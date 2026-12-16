@@ -10,16 +10,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.agritech_mobile.data.remote.dto.GhnArea
+import com.example.agritech_mobile.data.remote.dto.GhnSenderAddress
 import com.example.agritech_mobile.data.remote.dto.GhnShop
 import com.example.agritech_mobile.data.remote.dto.GhnSenderRequest
 import com.example.agritech_mobile.data.repository.GhnRepository
+import com.example.agritech_mobile.ui.theme.AgritechTheme
 import kotlinx.coroutines.CancellationException
 
 @Composable
 internal fun GhnSenderAddressForm(
-    shop: GhnShop, repo: GhnRepository, busy: Boolean, activeAction: String?, forceOpen: Boolean,
+    shop: GhnShop, repo: GhnRepository?, busy: Boolean, activeAction: String?, forceOpen: Boolean,
     onSave: (GhnSenderRequest) -> Unit, onDraftChange: (GhnSenderRequest?) -> Unit
 ) {
     var expanded by remember(shop.shopId) { mutableStateOf(shop.senderAddress == null) }
@@ -41,7 +44,7 @@ internal fun GhnSenderAddressForm(
     LaunchedEffect(forceOpen) { if (forceOpen) expanded = true }
     LaunchedEffect(shop.senderAddress) { if (shop.senderAddress != null) expanded = false }
     LaunchedEffect(expanded, province?.id, retry) {
-        if (!expanded) return@LaunchedEffect
+        if (!expanded || repo == null) return@LaunchedEffect
         loading = true; error = null
         try {
             if (provinces.isEmpty()) provinces = repo.areas("provinces")
@@ -118,3 +121,29 @@ internal fun GhnSenderAddressForm(
 
 internal fun suggestedSenderAddress(shop: GhnShop): String =
     shop.suggestedPickupAddress?.takeIf { it.isNotBlank() } ?: shop.address.orEmpty()
+
+@Preview(name = "Form địa chỉ lấy hàng GHN", showBackground = true)
+@Composable
+private fun GhnSenderAddressFormPreview() {
+    AgritechTheme {
+        Column(Modifier.padding(16.dp)) {
+            GhnSenderAddressForm(
+                shop = GhnShop(
+                    connected = true,
+                    pending = false,
+                    environment = "staging",
+                    shopId = 192837,
+                    name = "Nông trại Xanh Ba Vì",
+                    address = "Thôn 2, Xã Vân Hòa, Ba Vì, Hà Nội",
+                    senderAddress = GhnSenderAddress("Thôn 2, Xã Vân Hòa", 201, "1A0101", "Hà Nội", "Xã Vân Hòa")
+                ),
+                repo = null,
+                busy = false,
+                activeAction = null,
+                forceOpen = true,
+                onSave = {},
+                onDraftChange = {}
+            )
+        }
+    }
+}

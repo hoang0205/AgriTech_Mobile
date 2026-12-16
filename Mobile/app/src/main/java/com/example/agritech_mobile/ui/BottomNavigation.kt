@@ -574,8 +574,8 @@ fun GooeyBottomNavigation(
     val activeCircleSize = 62.dp
     val activeIconSize = 34.dp
 
-    val barColor = backgroundColor // Thanh Bar lấy màu Primary truyền từ MainScreen
-    val dropletColor = MaterialTheme.colorScheme.background // Giọt nước lấy màu nền hệ thống (Trắng/Đen tùy theme)
+    val barColor = backgroundColor
+    val dropletColor = MaterialTheme.colorScheme.background
 
     val safeSelectedIndex = selectedIndex.coerceIn(items.indices)
     val onItemSelectedState by rememberUpdatedState(onItemSelected)
@@ -715,14 +715,14 @@ fun GooeyBottomNavigation(
 
             val barGradient = androidx.compose.ui.graphics.Brush.horizontalGradient(
                 colors = listOf(
-                    backgroundColor, // Màu Primary truyền vào
+                    backgroundColor,
                     androidx.compose.ui.graphics.Color(0xFF4CAF50)
                 )
             )
 
             drawPath(
                 path = whitePath,
-                brush = barGradient // Dùng brush thay vì color
+                brush = barGradient
             )
 
             items.indices.forEach { i ->
@@ -1321,7 +1321,7 @@ fun BubbleBottomBar(
 
         Canvas(modifier = Modifier.fillMaxSize()) {
             val rx = (bubbleRadiusDp + cutoutGapDp).toPx()
-            val ry = rx // Bong bóng tròn trịa
+            val ry = rx
 
             pillPath.reset()
             pillPath.addRoundRect(
@@ -1341,10 +1341,8 @@ fun BubbleBottomBar(
                 )
             )
 
-            // 1. Vẽ nền Pill trắng đặc
             drawPath(path = pillPath, color = pillColor)
 
-            // 2. Vẽ bong bóng mờ lót dưới icon (không xuyên xuống background)
             clipPath(pillPath) {
                 drawPath(
                     path = cutoutPath,
@@ -1352,7 +1350,6 @@ fun BubbleBottomBar(
                 )
             }
 
-            // 3. Vẽ viền bao quanh toàn bộ Pill
             drawPath(
                 path = pillPath,
                 color = Color.LightGray.copy(alpha = 0.4f),
@@ -1400,7 +1397,6 @@ fun BubbleBottomBar(
                             }
                             .size(animatedIconSize)
                             .graphicsLayer {
-                                // Hiệu ứng xoay/nhảy nhẹ khi chọn
                                 rotationZ = if (index == 0) effectProgress * 360f else 0f
                                 translationY = if (index == 1) -sin(effectProgress * Math.PI).toFloat() * 8f else 0f
                                 scaleX = 1f + (sin(effectProgress * Math.PI) * 0.1f).toFloat()

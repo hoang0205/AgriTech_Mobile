@@ -8,10 +8,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.agritech_mobile.data.remote.dto.SellerFinanceSummary
 import com.example.agritech_mobile.data.remote.dto.SellerOrderFinance
+import com.example.agritech_mobile.data.remote.dto.StatisticsOrderItemDto
 import com.example.agritech_mobile.ui.order.deliveryMethodLabel
+import com.example.agritech_mobile.ui.theme.AgritechTheme
 
 @Composable
 internal fun SellerFinanceCard(finance: SellerFinanceSummary, isProfit: Boolean = true, period: String? = null) {
@@ -140,5 +143,47 @@ private fun FinanceValue(label: String, value: Double?, emphasize: Boolean = fal
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (emphasize) FontWeight.Bold else FontWeight.Medium,
             color = if ((value ?: 0.0) < 0) MaterialTheme.colorScheme.error else if (emphasize) StatisticsGreen else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Preview(name = "Tài chính người bán", showBackground = true)
+@Composable
+private fun SellerFinanceCardPreview() {
+    val sampleOrder = SellerOrderFinance(
+        orderId = 1024L,
+        orderDate = "2026-10-24T09:30:00",
+        status = "COMPLETED",
+        deliveryMethod = "SELF",
+        merchandiseRevenue = 150000.0,
+        costOfGoods = 95000.0,
+        grossProfit = 55000.0,
+        shippingCollected = 25000L,
+        actualShippingCost = 20000L,
+        shippingMargin = 5000L,
+        profitAfterShipping = 60000.0,
+        missingCostItems = 0,
+        buyerName = "Nguyễn Văn An",
+        items = listOf(StatisticsOrderItemDto("p1", "Cà chua hữu cơ", 5.0, "kg", 30000.0, 150000.0))
+    )
+    AgritechTheme {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            SellerFinanceCard(
+                finance = SellerFinanceSummary(
+                    merchandiseRevenue = 150000.0,
+                    costOfGoods = 95000.0,
+                    grossProfit = 55000.0,
+                    shippingCollected = 25000L,
+                    recordedShippingCost = 20000L,
+                    shippingMargin = 5000L,
+                    profitAfterShipping = 60000.0,
+                    cancelledShippingCost = 0L,
+                    missingCostItems = 0,
+                    missingShippingCostOrders = 0,
+                    orders = listOf(sampleOrder)
+                ),
+                period = "Tháng 10/2026"
+            )
+            SellerFinanceOrderCard(order = sampleOrder, onEditCost = {})
+        }
     }
 }

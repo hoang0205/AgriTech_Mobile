@@ -783,7 +783,7 @@ fun CategoryChip(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(
-                if (isSelected) primaryGreen else MaterialTheme.colorScheme.surface  // ← THAY ĐỔI
+                if (isSelected) primaryGreen else MaterialTheme.colorScheme.surface
             )
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -817,7 +817,7 @@ fun CategoryChip(
         Text(
             text = stringResource(category.titleRes),
             style = MaterialTheme.typography.labelLarge,
-            color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface  // ← THAY ĐỔI
+            color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
         )
     }
 }

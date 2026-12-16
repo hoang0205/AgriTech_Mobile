@@ -8,7 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.agritech_mobile.ui.theme.AgritechTheme
 
 @Composable
 fun ProductSearchContent(
@@ -135,5 +137,21 @@ fun ProductSearchContent(
                 }
             }
         }
+    }
+}
+
+@Preview(name = "Tìm kiếm • Gợi ý", showBackground = true)
+@Composable
+private fun ProductSearchSuggestionsPreview() {
+    AgritechTheme {
+        ProductSearchContent(
+            state = ProductSearchUiState(
+                query = "cà chua",
+                suggestions = listOf("Cà chua hữu cơ", "Cà chua bi Đà Lạt", "Cà chua chín cây")
+            ),
+            onExecuteSearch = {},
+            onProductClick = {},
+            onLoadMore = {}
+        )
     }
 }

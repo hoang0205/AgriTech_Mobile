@@ -21,10 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.agritech_mobile.ui.cart.SummaryRow
+import com.example.agritech_mobile.ui.theme.AgritechTheme
 import com.example.agritech_mobile.data.remote.dto.DeliveryManagement
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -330,4 +332,32 @@ fun deliveryMethodLabel(method: String?) = when (method) {
     "SELF" -> "Tự tổ chức giao"
     "GHN" -> "Giao Hàng Nhanh"
     else -> "Chưa chọn"
+}
+
+@Preview(name = "Giao hàng & chi phí", showBackground = true)
+@Composable
+private fun DeliveryManagementPreview() {
+    AgritechTheme {
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Giao hàng & chi phí", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+                GhnSectionCard(title = "Hình thức giao hàng", icon = Icons.Default.LocalShipping) {
+                    SummaryRow("Cách giao", deliveryMethodLabel("SELF"))
+                    SummaryRow("Phí thu khách", ghnMoney(25000L))
+                }
+                GhnSectionCard(title = "Chi phí giao thực tế", icon = Icons.Default.Payments) {
+                    OutlinedTextField(
+                        value = "20000",
+                        onValueChange = {},
+                        singleLine = true,
+                        label = { Text("Chi phí thực tế (đ)") },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    GhnActionButton("Lưu chi phí", "Đang lưu...", loading = false, enabled = true, icon = Icons.Default.Save, onClick = {})
+                    SummaryRow("Chênh lệch giao hàng", ghnMoney(5000L))
+                }
+            }
+        }
+    }
 }

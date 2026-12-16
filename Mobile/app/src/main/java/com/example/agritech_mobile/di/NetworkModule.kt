@@ -42,7 +42,7 @@ object NetworkModule {
                 Build.HARDWARE.contains("ranchu")
 
     private val SERVER_IP: String
-        get() = if (isEmulator()) "10.0.2.2" else "192.168.1.43"
+        get() = if (isEmulator()) "10.0.2.2" else "192.168.1.54"
 
     private val BASE_URL: String
         get() = "http://$SERVER_IP:2507/"

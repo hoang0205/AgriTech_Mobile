@@ -12,17 +12,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.agritech_mobile.data.remote.dto.GhnArea
+import com.example.agritech_mobile.data.remote.dto.GhnSenderAddress
 import com.example.agritech_mobile.data.remote.dto.GhnShop
 import com.example.agritech_mobile.data.remote.dto.GhnShopRequest
 import com.example.agritech_mobile.data.remote.dto.GhnSenderRequest
 import com.example.agritech_mobile.data.repository.GhnRepository
+import com.example.agritech_mobile.ui.theme.AgritechTheme
 import kotlinx.coroutines.CancellationException
 
 @Composable
 internal fun GhnShopSetup(
-    shop: GhnShop?, busy: Boolean, activeAction: String?, repo: GhnRepository,
+    shop: GhnShop?, busy: Boolean, activeAction: String?, repo: GhnRepository?,
     onConnect: () -> Unit, onRegister: (GhnShopRequest) -> Unit, onReload: () -> Unit,
     senderNeedsUpdate: Boolean, onSaveSender: (GhnSenderRequest) -> Unit,
     onSenderDraftChange: (GhnSenderRequest?) -> Unit
@@ -40,7 +43,7 @@ internal fun GhnShopSetup(
     var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(expanded, province?.id, district?.id) {
-        if (!expanded) return@LaunchedEffect
+        if (!expanded || repo == null) return@LaunchedEffect
         loading = true; error = null
         try {
             if (provinces.isEmpty()) provinces = repo.shopAreas("provinces")
@@ -180,4 +183,33 @@ internal fun ghnShopResultMessage(shop: GhnShop): String = when (shop.outcome) {
     "ALREADY_CONNECTED" -> "Bạn đã kết nối shop GHN mã ${shop.shopId}; không tạo thêm shop."
     "RECOVERED" -> "Đã tìm lại shop GHN từ lần tạo trước, mã ${shop.shopId}."
     else -> "Đã kết nối shop GHN mã ${shop.shopId}."
+}
+
+@Preview(name = "GHN Shop • Đã kết nối", showBackground = true)
+@Composable
+private fun GhnShopSetupPreview() {
+    AgritechTheme {
+        Box(Modifier.padding(16.dp)) {
+            GhnShopSetup(
+                shop = GhnShop(
+                    connected = true,
+                    pending = false,
+                    environment = "staging",
+                    shopId = 192837,
+                    name = "Nông trại Xanh Ba Vì",
+                    address = "Xã Vân Hòa, Ba Vì, Hà Nội",
+                    senderAddress = GhnSenderAddress("Thôn 2, Xã Vân Hòa", 201, "1A0101", "Hà Nội", "Xã Vân Hòa")
+                ),
+                busy = false,
+                activeAction = null,
+                repo = null,
+                onConnect = {},
+                onRegister = {},
+                onReload = {},
+                senderNeedsUpdate = false,
+                onSaveSender = {},
+                onSenderDraftChange = {}
+            )
+        }
+    }
 }

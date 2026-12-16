@@ -25,7 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.agritech_mobile.ui.theme.AgritechTheme
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -712,4 +714,23 @@ fun ghnStatusLabel(status: String?): String = when (status) {
     "lost", "damage" -> "Vận đơn có sự cố, liên hệ GHN"
     null -> "Chưa gửi GHN"
     else -> "Trạng thái GHN: $status"
+}
+
+@Preview(name = "GHN • Tóm tắt cước & chọn khu vực", showBackground = true)
+@Composable
+private fun GhnShipmentComponentsPreview() {
+    AgritechTheme {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            GhnSectionCard(title = "Khu vực người nhận", icon = Icons.Default.LocationOn) {
+                GhnAreaPicker(
+                    label = "Tỉnh/thành",
+                    selected = GhnArea("201", "Hà Nội"),
+                    values = listOf(GhnArea("201", "Hà Nội"), GhnArea("202", "TP. Hồ Chí Minh")),
+                    enabled = true,
+                    onSelect = {}
+                )
+            }
+            GhnFeeSummary(customerFee = 25000L, carrierFee = 32000L)
+        }
+    }
 }

@@ -22,6 +22,13 @@ type ChatProviderStatus = {
   last_fallback_reason: string | null;
   last_fallback_at: string | null;
 };
+type PricePriority = "local_first" | "gemini_first";
+type PriceProviderStatus = {
+  status: string;
+  priority: PricePriority;
+  local_ready: boolean;
+  gemini_configured: boolean;
+};
 const supported = /\.(txt|md|pdf|docx)$/i;
 
 export default function KnowledgePage() {
@@ -39,6 +46,12 @@ export default function KnowledgePage() {
   const [providerError, setProviderError] = useState<string>();
   const [providerSuccess, setProviderSuccess] = useState<string>();
   const [providerRevision, setProviderRevision] = useState(0);
+  const [priceStatus, setPriceStatus] = useState<PriceProviderStatus>();
+  const [priceLoading, setPriceLoading] = useState(true);
+  const [priceSaving, setPriceSaving] = useState(false);
+  const [priceError, setPriceError] = useState<string>();
+  const [priceSuccess, setPriceSuccess] = useState<string>();
+  const [priceRevision, setPriceRevision] = useState(0);
   const uploadRequest = useRef<AbortController | null>(null);
   const uploadInProgress = useRef(false);
 
@@ -74,6 +87,41 @@ export default function KnowledgePage() {
       setProviderError(getErrorMessage(error));
     } finally {
       setProviderSaving(false);
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    aiApi.get<PriceProviderStatus>("/price-provider", { signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) setPriceStatus(data); })
+      .catch((error: unknown) => { if (!controller.signal.aborted) setPriceError(getErrorMessage(error)); })
+      .finally(() => { if (!controller.signal.aborted) setPriceLoading(false); });
+    return () => controller.abort();
+  }, [priceRevision]);
+
+  function reloadPriceProvider() {
+    setPriceLoading(true);
+    setPriceError(undefined);
+    setPriceRevision(value => value + 1);
+  }
+
+  async function switchPricePriority(nextPriority: PricePriority) {
+    if (priceSaving || priceStatus?.priority === nextPriority) return;
+    setPriceSaving(true);
+    setPriceError(undefined);
+    setPriceSuccess(undefined);
+    try {
+      const { data } = await aiApi.put<PriceProviderStatus>("/price-provider", { priority: nextPriority });
+      setPriceStatus(data);
+      setPriceSuccess(
+        data.priority === "gemini_first"
+          ? "Đã chuyển gợi ý giá sang ưu tiên Gemini Search trực tuyến trước (tự dự phòng về Random Forest cục bộ khi lỗi mạng/hết lượt)."
+          : "Đã chuyển gợi ý giá về ưu tiên Random Forest cục bộ trước (mặc định).",
+      );
+    } catch (error: unknown) {
+      setPriceError(getErrorMessage(error));
+    } finally {
+      setPriceSaving(false);
     }
   }
 
@@ -189,6 +237,46 @@ export default function KnowledgePage() {
           )}
           {providerError && <Alert type="error" showIcon title={providerError} />}
           {providerSuccess && <Alert type="success" showIcon title={providerSuccess} />}
+        </Space>
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>Ưu tiên gợi ý giá tham khảo</h2>
+          <p>Chọn tầng ưu tiên chạy trước khi người bán tra cứu giá: Random Forest cục bộ (nhanh, mặc định) hoặc Gemini Search trực tuyến (sát giá thị trường hiện tại).</p>
+        </div>
+        <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
+          <Space wrap align="center">
+            <Segmented<PricePriority>
+              value={priceStatus?.priority ?? "local_first"}
+              disabled={priceLoading || priceSaving}
+              onChange={(value) => void switchPricePriority(value)}
+              options={[
+                {
+                  label: "Random Forest cục bộ trước (Mặc định)",
+                  value: "local_first",
+                },
+                {
+                  label: "Gemini Search trực tuyến trước",
+                  value: "gemini_first",
+                  disabled: priceStatus ? !priceStatus.gemini_configured : true,
+                },
+              ]}
+            />
+            {priceStatus && (
+              <Tag color={priceStatus.priority === "gemini_first" ? "blue" : "green"}>
+                Đang ưu tiên: {priceStatus.priority === "gemini_first" ? "Gemini Search" : "Random Forest"}
+              </Tag>
+            )}
+            <Button icon={<ReloadOutlined />} loading={priceLoading} disabled={priceSaving}
+              onClick={reloadPriceProvider}>Kiểm tra trạng thái</Button>
+          </Space>
+          {priceStatus && !priceStatus.gemini_configured && (
+            <Typography.Text type="secondary">
+              Chưa phát hiện GEMINI_API_KEY trên máy chủ AI nên chỉ dùng được Random Forest cục bộ.
+            </Typography.Text>
+          )}
+          {priceError && <Alert type="error" showIcon title={priceError} />}
+          {priceSuccess && <Alert type="success" showIcon title={priceSuccess} />}
         </Space>
       </section>
       <section className="panel">
